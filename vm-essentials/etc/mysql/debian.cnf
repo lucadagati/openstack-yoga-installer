@@ -1,0 +1,9 @@
+# Automatically generated for Debian scripts. DO NOT TOUCH!
+[client]
+host     = localhost
+user     = root
+password=REDACTED   = /var/run/mysqld/mysqld.sock
+[mysql_upgrade]
+host     = localhost
+user     = root
+password=REDACTED   = /var/run/mysqld/mysqld.sock

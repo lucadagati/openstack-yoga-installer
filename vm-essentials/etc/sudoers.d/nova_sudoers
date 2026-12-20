@@ -1,0 +1,3 @@
+Defaults:nova !requiretty
+
+nova ALL = (root) NOPASSWD:REDACTED /etc/nova/rootwrap.conf *

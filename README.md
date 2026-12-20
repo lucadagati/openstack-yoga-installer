@@ -15,7 +15,8 @@ A Bash installer that deploys an **all-in-one OpenStack Yoga controller node** (
 9. [Troubleshooting](#9-troubleshooting)
 10. [Limitations and security notes](#10-limitations-and-security-notes)
 11. [Extending and customising](#11-extending-and-customising)
-12. [Changes](#12-changes)
+12. [Reference deployment capture](#12-reference-deployment-capture)
+13. [Changes](#13-changes)
 
 ## 1. What it is and why it exists
 
@@ -23,17 +24,40 @@ Following the official install guide by hand is long and error-prone. `Yoga_Inst
 
 ## 2. Architecture
 
+```mermaid
+flowchart TB
+    subgraph Host["Ubuntu 20.04 host — $CONTROLLER_HOST / $CONTROLLER_IP"]
+        DB[(MariaDB)]
+        MQ[RabbitMQ<br/>user: openstack]
+        MC[memcached]
+        CH[chrony]
+        KS[Keystone :5000]
+        GL[Glance :9292]
+        PL[Placement :8778<br/>Apache]
+        subgraph NovaStack["Nova"]
+            NAPI[nova-api :8774]
+            NSCH[nova-scheduler]
+            NCOND[nova-conductor]
+            NVNC[novncproxy :6080]
+            NCOMP[nova-compute]
+        end
+        subgraph NeutronStack["Neutron :9696"]
+            NML2[ML2 / linuxbridge]
+            NL3[L3 agent]
+            NDHCP[DHCP agent]
+            NMETA[metadata agent]
+        end
+        HZ[Horizon<br/>Apache]
+        SWT["Swift templates<br/>(present, NOT deployed)"]
+    end
+    KS --> GL & PL & NAPI & NML2
+    NAPI --> NSCH --> NCOND --> NCOMP
+    DB --- KS & GL & PL & NAPI & NML2
+    MQ --- NAPI & NML2
+    HZ --> KS
 ```
-                 Ubuntu 20.04 host  (name: $CONTROLLER_HOST, IP: $CONTROLLER_IP)
- +-------------------------------------------------------------------+
- | MariaDB   RabbitMQ (user "openstack")   memcached   chrony        |
- | Keystone :5000   Glance :9292   Placement :8778 (Apache)          |
- | Nova API :8774, scheduler, conductor, novncproxy :6080, compute   |
- | Neutron :9696  (ML2, linuxbridge, L3, DHCP, metadata agents)      |
- | Horizon (Apache)                                                  |
- +-------------------------------------------------------------------+
-   Swift templates exist in conf_files/ but are NOT used by the script.
-```
+
+Swift templates exist in `conf_files/` but are **not** used by the script (reserved for a future extension, see §11).
 
 Execution order (`main`): root check, prerequisites, input validation, `/etc/hosts` entry, packages, optional MariaDB reset, MariaDB hardening, base services (chrony, RabbitMQ, memcached), Keystone, Glance, Cirros upload, Placement, Nova, Neutron, Horizon, post-checks.
 
@@ -155,7 +179,11 @@ Verified in this environment: `bash -n Yoga_Installation.sh` passes and `shellch
 - Hardware virtualisation: change `virt_type` in `conf_files/nova-compute.conf` (note: the script does not currently copy this file; it must be applied manually or added to the script).
 - Enable Swift: use the templates in `conf_files/` as a starting point, following the sibling Stein installer.
 
-## 12. Changes
+## 12. Reference deployment capture
+
+[`vm-essentials/`](vm-essentials/) is a real VM where this installer was run, captured for validation and debugging: its full `/etc` (credentials redacted), installed package lists and a Vagrant recipe to rebuild an equivalent VM. See [its own README](vm-essentials/README.md) for exactly what is and is not included, and why.
+
+## 13. Changes
 
 - `check_prerequisites` required the `mysql` client before packages were installed, so the script aborted on a fresh Ubuntu 20.04 host. The check was removed (the client comes with `mariadb-server`).
 - `ensure_hosts_entry` and `ensure_os_endpoint` used `rg` (ripgrep), which is not installed by default and not checked; the first duplicated the `/etc/hosts` line on every run and the second re-created endpoints on every run. Replaced with `grep -E` / `grep -F`.
