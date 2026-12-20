@@ -139,6 +139,7 @@ conf_files/            templates: 50-server.cnf, 99-openstack.cnf (MariaDB), chr
                        local_settings.py, openstack-dashboard.conf, swift templates (account/container/
                        object/proxy-server.conf, swift.conf, rsyncd.conf; unused by the script)
 .gitignore             admin-openrc, *.img, mariadb_repo_setup, *.log
+variants/              alternative, unmaintained installer (Ubuntu 22.04, network auto-detection, extra services)
 ```
 
 Generated at run time: `admin-openrc`, `cirros-0.4.0-x86_64-disk.img` (in the repo directory), the log file.
@@ -183,9 +184,14 @@ Verified in this environment: `bash -n Yoga_Installation.sh` passes and `shellch
 
 [`vm-essentials/`](vm-essentials/) is a real VM where this installer was run, captured for validation and debugging: its full `/etc` (credentials redacted), installed package lists and a Vagrant recipe to rebuild an equivalent VM. See [its own README](vm-essentials/README.md) for exactly what is and is not included, and why.
 
+### Alternative installer (`variants/`)
+
+`variants/Yoga_Installation_ubuntu22_autodetect.sh` is an independent, longer (≈1,200 lines) Yoga installer for **Ubuntu 22.04**, recovered from the Stack4Things working archive. It detects the provider interface and IP automatically, generates most service passwords at run time and also covers Cinder, Zun, Magnum and IoTronic. It is kept for reference and is **not** maintained or tested like `Yoga_Installation.sh`; the two hard-coded Keystone admin passwords were replaced with `REDACTED` and must be set before use.
+
 ## 13. Changes
 
 - `check_prerequisites` required the `mysql` client before packages were installed, so the script aborted on a fresh Ubuntu 20.04 host. The check was removed (the client comes with `mariadb-server`).
 - `ensure_hosts_entry` and `ensure_os_endpoint` used `rg` (ripgrep), which is not installed by default and not checked; the first duplicated the `/etc/hosts` line on every run and the second re-created endpoints on every run. Replaced with `grep -E` / `grep -F`.
 - The log file (which can contain secrets) is now `chmod 0600`.
 - README rewritten as a full guide. Verified with `bash -n` and `shellcheck` only.
+- Added `variants/Yoga_Installation_ubuntu22_autodetect.sh` (alternative Ubuntu 22.04 installer, credentials redacted).
